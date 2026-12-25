@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>سمّعلي</title>
+<meta name="claude:search" content="سمّعلي تطبيق لتسميع القرآن الكريم ومراجعة الحفظ. يختار المستخدم السورة والآيات ثم يقرأ أو يكتب من حفظه، فتظهر الآية إذا قُرئت صحيحة، ويظهر مكانها لون أحمر عند الخطأ مع تفاصيله.">
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f2f6f4;--card:#fff;--ink:#132b26;--em:#0b4f42;--gold:#b8913a;--ok:#14804a;--bad:#c0362c;--hid:#dce8e3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#081512;--card:#102520;--ink:#e8f2ee;--em:#0e5a4b;--gold:#d8b566;--ok:#6edc9d;--bad:#ff6b5e;--hid:#23443b}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#081512;--card:#102520;--ink:#e8f2ee;--em:#0e5a4b;--gold:#d8b566;--ok:#6edc9d;--bad:#ff6b5e;--hid:#23443b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Tajawal,sans-serif}
+header{background:var(--em);color:#fff;text-align:center;padding:1rem 1rem 3rem;border-radius:0 0 2rem 2rem}
+h1{font:2.8rem/1.6 'Amiri Quran',serif;margin:0;color:#f3dc9d}
+main{max-width:40rem;margin:-2rem auto 0;padding:0 .8rem 11rem}
+.card{background:var(--card);border-radius:1rem;padding:.8rem;display:grid;grid-template-columns:2fr 1fr 1fr;gap:.5rem;border:1px solid var(--hid)}
+label{font-size:.8rem;display:grid}
+select,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--hid);border-radius:.6rem;padding:.5rem;min-width:0}
+button{cursor:pointer}button:focus-visible{outline:3px solid var(--gold)}
+#res{display:flex;justify-content:space-around;margin:.8rem 0 .3rem;font-weight:700}
+meter{width:100%;height:.6rem}
+#page{background:var(--card);border:6px double var(--gold);border-radius:1rem;padding:.8rem;text-align:center;font:1.7rem/2.8 'Amiri Quran',serif}
+.sura{border:1px solid var(--gold);border-radius:3rem;color:var(--gold);font-size:1.3rem;line-height:2.4}
+.aya{cursor:pointer;scroll-margin:35vh 0}.cur{border-bottom:3px solid var(--gold)}
+.w{display:inline-block;line-height:1.9;border-radius:.4rem;padding:0 .12em;margin:.15rem 0}
+.hid{color:transparent;background:var(--hid);user-select:none}.got{background:var(--gold)}
+.bad .hid{background:var(--bad)}.ok .w{color:var(--ok)}
+.n{display:inline-grid;place-items:center;width:2rem;height:2rem;border:2px solid var(--gold);border-radius:50%;font:700 .85rem Tajawal;vertical-align:middle}
+#err{white-space:pre-line;border:2px solid var(--bad);border-radius:.8rem;padding:.7rem}
+textarea{width:100%}#note,small{display:block;opacity:.75;margin:.5rem 0}
+#dock{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--hid);padding:.5rem .5rem calc(.5rem + env(safe-area-inset-bottom,0px));text-align:center}
+#live{min-height:1.6em;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:flex;justify-content:center;align-items:center;gap:.6rem}
+#mic{width:5rem;height:5rem;border-radius:50%;border:4px solid var(--gold);background:var(--em);color:#fff;font-weight:700}
+#mic.on{background:#c0362c;animation:p 1.2s infinite}
+@keyframes p{50%{box-shadow:0 0 0 .6rem #c0362c44}}
+@media(prefers-reduced-motion:reduce){#mic.on{animation:none}}
+</style></head><body>
+<header><h1>سمّعلي</h1><div>اقرأ من حفظك، والآية الصحيحة تظهر</div></header>
+<main>
+<div class="card"><label>السورة<select id="s"></select></label><label>من آية<select id="a"></select></label><label>إلى آية<select id="b"></select></label></div>
+<div id="note" role="status">جارٍ تحميل المصحف…</div>
+<div id="res" role="status"></div><meter id="m" value="0" aria-label="التقدم"></meter>
+<div id="page"></div>
+<p id="err" hidden></p>
+<p><textarea id="t" rows="2" placeholder="المايك لا يعمل؟ دوس هنا واستخدم مايك الكيبورد"></textarea><button id="chk">صحّح المكتوب</button></p>
+<small>يكشف أخطاء الحفظ في الكلمات فقط، ولا يحكم على المخارج أو التجويد أو التشكيل. اعرض قراءتك على شيخ متقن.</small>
+<small>النص: موسوعة القرآن الكريم عبر quran-json (CC BY-SA).</small>
+</main>
+<div id="dock"><p id="live" role="status"></p><div class="row"><button id="hint">تلميح</button><button id="show">إظهار</button><button id="mic">ابدأ</button><button id="clr">إعادة</button></div></div>
+<script>
+const $=id=>document.getElementById(id), ar=n=>n.toLocaleString('ar-EG');
+const F=(name,t)=>({name,verses:t.split('/').map(text=>({text}))});
+let Q=[F('الفاتحة','بسم الله الرحمن الرحيم/الحمد لله رب العالمين/الرحمن الرحيم/مالك يوم الدين/إياك نعبد وإياك نستعين/اهدنا الصراط المستقيم/صراط الذين أنعمت عليهم غير المغضوب عليهم ولا الضالين'),
+F('العصر','والعصر/إن الإنسان لفي خسر/إلا الذين آمنوا وعملوا الصالحات وتواصوا بالحق وتواصوا بالصبر'),
+F('الكوثر','إنا أعطيناك الكوثر/فصل لربك وانحر/إن شانئك هو الأبتر'),
+F('الإخلاص','قل هو الله أحد/الله الصمد/لم يلد ولم يولد/ولم يكن له كفوا أحد'),
+F('الفلق','قل أعوذ برب الفلق/من شر ما خلق/ومن شر غاسق إذا وقب/ومن شر النفاثات في العقد/ومن شر حاسد إذا حسد'),
+F('الناس','قل أعوذ برب الناس/ملك الناس/إله الناس/من شر الوسواس الخناس/الذي يوسوس في صدور الناس/من الجنة والناس')];
+const base=w=>w.replace(/\u06E7/g,'ي').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ء/g,'').replace(/[^\u0621-\u063A\u0641-\u064A]/g,'');
+const forms=w=>{const f=[w,w.replace(/[وىي]\u0670/g,'ا'),w.replace(/\u0670/g,'ا')].map(base);return [...new Set(f.concat(f.map(x=>x.replace(/^([وفب]?)اليل/,'$1الليل'))))]};
+const tok=s=>s.split(/\s+/).map(base).filter(Boolean);
+// حروف متقاربة المخرج أو السمع
+const G=['سصثش','ذزظض','تطد','هحعا','قكغ','غخح'];
+const sim=(a,b)=>a===b?0:G.some(g=>g.includes(a)&&g.includes(b))?.5:1;
+function lev(a,b){let p=Array.from({length:b.length+1},(_,j)=>j);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+sim(a[i-1],b[j-1]));p=c}return p[b.length]}
+const na=x=>x.replace(/ا/g,'');
+const has=(w,s)=>w.f.includes(s)||w.w.includes('\u0670')&&w.f.some(x=>na(x)===na(s));
+const wcost=(s,w,f=w.f)=>has(w,s)?0:.6+.8*Math.min(1,...f.map(x=>lev(s,x)/Math.max(x.length,s.length)));
+function why(s,w){for(const x of w.f){if(x.length!==s.length)continue;const k=[...x].flatMap((c,i)=>c!==s[i]?[i]:[]);if(k.length===1)return `في «${w.w}»: الحرف «${x[k[0]]}» سُمع «${s[k[0]]}»`}return `قلت «${s}» والصواب «${w.w}»`}
+let W=[],A=[],pend=[],next=0,last=0,all=false;
+// محاذاة Needleman–Wunsch موزونة، بنهاية حرة
+function align(S,from){const E=W.slice(from,from+S.length*2+6),n=S.length,m=E.length;
+ const C=S.map(s=>E.map(w=>wcost(s,w)));
+ const d=Array.from({length:n+1},(_,i)=>[i]);for(let j=1;j<=m;j++)d[0][j]=j;
+ const two=(i,j)=>i>1&&has(E[j-1],S[i-2]+S[i-1]);
+ for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){d[i][j]=Math.min(d[i-1][j-1]+C[i-1][j-1],d[i-1][j]+1,d[i][j-1]+1);if(two(i,j))d[i][j]=Math.min(d[i][j],d[i-2][j-1])}
+ let end=0;for(let j=1;j<=m;j++)if(d[n][j]<=d[n][end])end=j;
+ const err=Array.from({length:end},()=>[]),at=[];let i=n,j=end;
+ while(i||j){
+  if(j&&two(i,j)&&d[i][j]===d[i-2][j-1]){i-=2;at[--j]=i}
+  else if(i&&j&&d[i][j]===d[i-1][j-1]+C[i-1][j-1]){i--;j--;at[j]=i;if(C[i][j])err[j].unshift(why(S[i],E[j]))}
+  else if(j&&d[i][j]===d[i][j-1]+1){at[--j]=i;err[j].unshift('نسيت «'+E[j].w+'»')}
+  else{i--;err[Math.max(j-1,0)]?.unshift('كلمة زائدة «'+S[i]+'»')}}
+ return{score:d[n][end]/n,from,end:from+end,err,at,S}}
+function hear(t){
+ for(const pre of [tok('اعوذ بالله من الشيطان الرجيم'),tok('بسم الله الرحمن الرحيم')])if(pre.every((w,i)=>t[i]===w)&&!W[next]?.f.includes(pre[0]))t=t.slice(pre.length);
+ if(!t.length||!W.length)return;
+ const tries=A.filter(a=>a.c==='bad').map(a=>[a.start,t]);
+ if(last!==next)tries.unshift([last,t]);
+ if(next<W.length)tries.unshift([next,pend.concat(t)]);
+ let best;for(const[f,S]of tries){const r=align(S,f);if(!best||r.score<best.score)best=r}
+ if(!best)return;
+ const{from,end,err,at,S}=best;pend=[];
+ for(const a of A){if(a.start<from||a.start>=Math.max(end,from+1))continue;
+  const e=err.slice(a.start-from,a.end-from).flat();if(end===from)e.push('ما قرأته لا يطابق الآية');
+  last=a.start;a.part=0;a.errs=e;
+  if(e.length)a.c='bad';else if(end>=a.end)a.c='ok';else{a.c='';a.part=end-a.start;pend=S.slice(at[a.start-from])}}
+ next=(A.find(a=>!a.c&&a.start>=last)||A.find(a=>!a.c))?.start??W.length;draw()}
+let live=0,sel=null;
+const el=(t,c,x)=>{const d=document.createElement(t);d.className=c;d.textContent=x??'';return d};
+function draw(){const p=$('page');p.textContent='';p.append(el('div','sura','سورة '+Q[$('s').value].name));
+ for(const a of A){const cur=a.start===next,d=el('span','aya '+a.c+(cur?' cur':'')),show=a.c==='ok'||all,got=cur?Math.max(a.part||0,live):0;
+  W.slice(a.start,a.end).forEach((x,k)=>d.append(el('span','w'+(show?'':k<got?' hid got':' hid'),x.w),' '));
+  d.append(el('span','n',ar(a.v)));d.onclick=()=>{sel=a;if(a.c!=='ok'){next=a.start;pend=[];live=0}draw()};p.append(d,' ')}
+ const bad=sel&&sel.c==='bad';$('err').hidden=!bad;if(bad)$('err').textContent='الآية '+ar(sel.v)+'\n'+sel.errs.join('\n');
+ const n=c=>A.filter(a=>a.c===c).length;$('res').textContent='';
+ $('res').append(el('span','','صحيحة '+ar(n('ok'))),el('span','','غلط '+ar(n('bad'))),el('span','','باقية '+ar(n(''))));
+ $('m').value=A.length?n('ok')/A.length:0;
+ if(on)p.querySelector('.cur')?.scrollIntoView({block:'nearest'})}
+// مطابقة فورية للآية الحالية أثناء الكلام
+function match(t){const a=A.find(x=>x.start===next);if(!a)return{k:0};const S=pend.concat(t);let i=0,k=a.start;
+ for(;k<a.end&&i<S.length;k++){if(has(W[k],S[i]))i++;else if(has(W[k],S[i]+S[i+1]))i+=2;else break}
+ return{a,k:k-a.start,used:i-pend.length,done:k===a.end}}
+function quick(t){let u=0,m;while((m=match(t.slice(u))).done&&m.used>0){Object.assign(m.a,{c:'ok',errs:[],part:0});last=m.a.start;pend=[];u+=m.used;next=(A.find(a=>!a.c&&a.start>=last)||A.find(a=>!a.c))?.start??W.length}
+ live=match(t.slice(u)).k;return u}
+function range(){const v=Q[$('s').value].verses;W=[];A=[];
+ for(let i=+$('a').value;i<=+$('b').value;i++){const start=W.length;v[i-1].text.split(/\s+/).forEach(w=>{if(base(w))W.push({w,f:forms(w)})});A.push({v:i,start,end:W.length,c:'',errs:[]})}
+ reset()}
+function reset(){pend=[];next=0;last=0;A.forEach(a=>Object.assign(a,{c:'',errs:[],part:0,open:false}));$('t').value='';$('live').textContent='';draw()}
+function ayat(){const c=Q[$('s').value].verses.length;for(const id of ['a','b']){$(id).textContent='';for(let i=1;i<=c;i++)$(id).add(new Option(ar(i),i))}$('b').value=Math.min(c,10);range()}
+function fill(){$('s').textContent='';Q.forEach((q,i)=>$('s').add(new Option(q.name,i)));ayat()}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec,on=false;
+const label=()=>{$('mic').textContent=on?'أوقف':'ابدأ';$('mic').className=on?'on':''};
+const stop=()=>{on=false;rec?.abort();label()};
+function listen(){const r=rec=new SR();let got=0,u=0;r.lang='ar-SA';r.interimResults=true;r.continuous=!/Android/i.test(navigator.userAgent);
+ r.onresult=e=>{if(r!==rec)return;let inter='';
+  for(let i=got;i<e.results.length;i++){const x=e.results[i];
+   if(x.isFinal){got=i+1;const t=tok(x[0].transcript).slice(u);u=0;const k=quick(t);if(t.length>k)hear(t.slice(k));live=0}
+   else inter+=x[0].transcript+' '}
+  if(inter){const t=tok(inter);u+=quick(t.slice(u))}
+  $('live').textContent=inter;draw()};
+ r.onerror=e=>{if(e.error==='no-speech'||e.error==='aborted')return;on=false;label();
+  $('note').textContent=e.error==='network'?'التعرف على الصوت يحتاج إنترنت.':'المايك غير متاح هنا. استخدم مايك الكيبورد في المربع بالأسفل، أو افتح الرابط في Chrome أو Safari.'};
+ r.onend=()=>{if(r!==rec)return;if(on)listen();else label()};
+ r.start()}
+$('mic').onclick=()=>{if(on){on=false;rec.stop();label();return}
+ if(!SR){$('note').textContent='هذا المتصفح لا يدعم المايك. استخدم مايك الكيبورد في المربع.';$('t').focus();return}
+ on=true;all=false;$('note').textContent='';label();draw();listen()};
+let tu=0,timer;
+const typed=full=>{const t=tok($('t').value);if(t.length<tu)tu=0;const s=t.slice(tu),k=quick(s);tu+=k;if(full&&s.length>k){hear(s.slice(k));tu=t.length;live=0}draw()};
+$('t').oninput=()=>{clearTimeout(timer);timer=setTimeout(typed,700)};
+$('chk').onclick=()=>typed(true);
+$('hint').onclick=()=>{const w=W[next+(A.find(a=>a.start===next)?.part||0)];if(w)$('live').textContent='الكلمة التالية: '+w.w};
+$('show').onclick=()=>{all=!all;draw()};
+$('clr').onclick=()=>{stop();reset()};
+$('s').onchange=()=>{stop();ayat()};
+$('a').onchange=$('b').onchange=()=>{stop();if(+$('b').value<+$('a').value)$('b').value=$('a').value;range()};
+const save=()=>{try{localStorage.sel=JSON.stringify([$('s').value,$('a').value,$('b').value])}catch{}};
+for(const id of ['s','a','b'])$(id).addEventListener('change',save);
+function restore(){try{const[s,a,b]=JSON.parse(localStorage.sel);if(!Q[s])return;$('s').value=s;ayat();$('a').value=a;$('b').value=b;range()}catch{}}
+fill();
+import('https://cdn.jsdelivr.net/npm/quran-json@3.1.2/dist/quran.json/+esm').then(m=>{if(m.default.length!==114)throw 0;stop();Q=m.default;fill();restore();$('note').textContent=''}).catch(()=>$('note').textContent='تعذر تحميل المصحف كاملًا؛ المتاح الآن سور قصيرة فقط.');
+</script></body></html>
